@@ -15,9 +15,8 @@ namespace Jellyfin.Plugin.CustomLogo.Injection;
 /// <para>
 /// This is a pure transformation over HTML that has already been produced by the rest of the
 /// pipeline. It deliberately does not read <c>index.html</c> from disk: other plugins (notably
-/// File Transformation, which the Media Bar and Home Screen Sections plugins build on) replace the
-/// static file provider so that the file is rewritten as it is read. Reading from disk here would
-/// silently discard their work.
+/// File Transformation, which the Media Bar and Home Screen Sections plugins build on) rewrite the
+/// same file further along the pipeline. Reading from disk here would silently discard their work.
 /// </para>
 /// <para>
 /// The last result is cached, so repeated page loads with unchanged input and configuration cost

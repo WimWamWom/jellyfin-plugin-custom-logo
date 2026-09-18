@@ -190,10 +190,29 @@ fetching.
 ## Working alongside other plugins
 
 Buffering rather than short-circuiting is deliberate. [File Transformation][filetransformation],
-which [Media Bar][mediabar] and Home Screen Sections build on, replaces the static file provider so
-that `index.html` is rewritten as it is read. Serving our own copy straight from disk would silently
-discard all of that and break those plugins. Instead this plugin brands whatever the pipeline hands
-it, on top of everyone else's changes.
+which [Media Bar][mediabar] and Home Screen Sections build on, rewrites `index.html` as it travels
+through the pipeline. Serving our own copy straight from disk would silently discard all of that and
+break those plugins. Instead this plugin brands whatever the pipeline hands it, on top of everyone
+else's changes.
+
+File Transformation 3.x goes about it exactly the way this plugin does: an `IStartupFilter` that
+installs a middleware, which buffers the response and transforms the buffer. Media Bar registers its
+patch against `index.html`, the very file this plugin rewrites, and the two compose whichever of the
+two middlewares ends up on the outside.
+
+Running both does cost two things, neither of which breaks anything:
+
+- **`index.html` may go out uncompressed.** File Transformation saves the client's `Accept-Encoding`
+  before passing the request on, and re-compresses once it has transformed the body. This plugin
+  removes that header, so when it runs first there is nothing left for File Transformation to
+  compress with. Whether the page arrives compressed depends on which plugin loaded first.
+- **`304 Not Modified` stops happening.** File Transformation builds an `ETag` from the transformed
+  content and can answer a conditional request with `304`. It reads `If-None-Match` only after the
+  rest of the pipeline has run, and by then this plugin has removed it, in either order. Every load
+  of `index.html` transfers the full body.
+
+Both are confined to `index.html` and to the times this plugin is switched on, since the request
+headers are stripped only once a request has been identified as the web client index.
 
 Ordering is therefore not something you need to configure: whatever produces `index.html`, the
 branding is applied to the finished result.

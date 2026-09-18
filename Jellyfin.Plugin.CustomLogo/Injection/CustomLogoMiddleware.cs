@@ -20,8 +20,10 @@ namespace Jellyfin.Plugin.CustomLogo.Injection;
 /// middleware buffers the response for <c>index.html</c>, lets the rest of the pipeline produce it,
 /// and only then applies the branding. It deliberately does <b>not</b> short-circuit and serve its
 /// own copy: other plugins modify the same file further down. File Transformation, which the Media
-/// Bar and Home Screen Sections plugins depend on, swaps the static file provider so that
-/// <c>index.html</c> is rewritten as it is read. Answering early would throw all of that away.
+/// Bar and Home Screen Sections plugins depend on, rewrites <c>index.html</c> as it travels through
+/// the pipeline, from an <c>IStartupFilter</c> and a buffering middleware of the same shape as this
+/// one. Whichever of the two ends up on the outside, each hands the other a finished body to work
+/// on. Answering early would throw all of that away.
 /// </para>
 /// <para>
 /// Requests for <c>/web</c> without a trailing slash are left alone so the server's default-files
