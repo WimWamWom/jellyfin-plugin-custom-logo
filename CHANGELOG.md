@@ -7,6 +7,18 @@ Changes to the plugin, as users experience them. Heading format: `## 1.0.0.3`, m
 > details (workflows, packaging, docs) belong in the commit history, not here: these sections are
 > shown to users inside Jellyfin.
 
+## 2.0.0.3
+
+**Fixed**
+
+- The web client's start page is compressed again and can be answered from the browser's cache.
+  To add the branding, the plugin asks Jellyfin for the page uncompressed and freshly loaded. It
+  never undid that afterwards, so every visit downloaded the full, uncompressed page. That also
+  switched these features off for other plugins that change the same page, such as Media Bar and
+  Custom Tabs through File Transformation. The branded page is now compressed (Brotli or gzip),
+  a browser that already has it gets a short "not modified" answer, and plugins that handle the
+  page alongside this one see the browser's request unchanged again.
+
 ## 2.0.0.2
 
 **Fixed**

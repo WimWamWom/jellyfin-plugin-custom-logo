@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using MediaBrowser.Common.Net;
@@ -7,6 +9,7 @@ using MediaBrowser.Controller.Configuration;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Primitives;
 using Microsoft.Net.Http.Headers;
 
 namespace Jellyfin.Plugin.CustomLogo.Injection;
@@ -24,6 +27,13 @@ namespace Jellyfin.Plugin.CustomLogo.Injection;
 /// the pipeline, from an <c>IStartupFilter</c> and a buffering middleware of the same shape as this
 /// one. Whichever of the two ends up on the outside, each hands the other a finished body to work
 /// on. Answering early would throw all of that away.
+/// </para>
+/// <para>
+/// Because it asks the rest of the pipeline for a plain, uncompressed 200, this middleware takes
+/// over what that request gives up: it compresses the rewritten page itself and answers a matching
+/// <c>If-None-Match</c> with 304. The request headers it strips are put back once the pipeline
+/// returns, so a middleware outside this one (File Transformation, when it ends up there) still
+/// sees what the client sent and can compress and revalidate on its own.
 /// </para>
 /// <para>
 /// Requests for <c>/web</c> without a trailing slash are left alone so the server's default-files
@@ -64,15 +74,23 @@ internal sealed class CustomLogoMiddleware
             return;
         }
 
-        var request = context.Request;
+        var requestHeaders = context.Request.Headers;
 
         // Ask the rest of the pipeline for a plain, complete, uncompressed 200 so the body can be
         // rewritten: compression happens downstream of here, and a 304 would carry no body at all.
-        request.Headers.Remove(HeaderNames.AcceptEncoding);
-        request.Headers.Remove(HeaderNames.IfNoneMatch);
-        request.Headers.Remove(HeaderNames.IfModifiedSince);
-        request.Headers.Remove(HeaderNames.Range);
-        request.Headers.Remove(HeaderNames.IfRange);
+        // What the client sent is kept, both to compress and revalidate the rewritten page below
+        // and to hand back to any middleware further out once the pipeline returns.
+        var acceptEncoding = requestHeaders.AcceptEncoding;
+        var ifNoneMatch = requestHeaders.IfNoneMatch;
+        var ifModifiedSince = requestHeaders.IfModifiedSince;
+        var range = requestHeaders.Range;
+        var ifRange = requestHeaders.IfRange;
+
+        requestHeaders.Remove(HeaderNames.AcceptEncoding);
+        requestHeaders.Remove(HeaderNames.IfNoneMatch);
+        requestHeaders.Remove(HeaderNames.IfModifiedSince);
+        requestHeaders.Remove(HeaderNames.Range);
+        requestHeaders.Remove(HeaderNames.IfRange);
 
         var originalFeature = context.Features.Get<IHttpResponseBodyFeature>();
 
@@ -89,6 +107,12 @@ internal sealed class CustomLogoMiddleware
         finally
         {
             context.Features.Set<IHttpResponseBodyFeature>(originalFeature);
+
+            RestoreHeader(requestHeaders, HeaderNames.AcceptEncoding, acceptEncoding);
+            RestoreHeader(requestHeaders, HeaderNames.IfNoneMatch, ifNoneMatch);
+            RestoreHeader(requestHeaders, HeaderNames.IfModifiedSince, ifModifiedSince);
+            RestoreHeader(requestHeaders, HeaderNames.Range, range);
+            RestoreHeader(requestHeaders, HeaderNames.IfRange, ifRange);
         }
 
         var response = context.Response;
@@ -125,14 +149,117 @@ internal sealed class CustomLogoMiddleware
         var bytes = Encoding.UTF8.GetBytes(transformed);
 
         // The body no longer matches the file on disk, so any validator the static file middleware
-        // produced is now wrong.
-        response.Headers.Remove(HeaderNames.ETag);
+        // produced is now wrong. Replace it with one computed from the rewritten page, so a browser
+        // revalidating with no-cache gets a 304 instead of the whole page every time.
+        var etag = ComputeETag(bytes);
         response.Headers.Remove(HeaderNames.LastModified);
+        response.Headers.ETag = etag;
         response.Headers.CacheControl = "no-cache";
+        response.Headers.Vary = HeaderNames.AcceptEncoding;
         response.ContentType = "text/html;charset=utf-8";
+
+        if (MatchesIfNoneMatch(ifNoneMatch, etag))
+        {
+            response.StatusCode = StatusCodes.Status304NotModified;
+            response.ContentLength = null;
+            return;
+        }
+
+        var encoding = SelectEncoding(acceptEncoding);
+        if (encoding is not null)
+        {
+            bytes = Compress(bytes, encoding);
+            response.Headers.ContentEncoding = encoding;
+        }
+
         response.ContentLength = bytes.Length;
 
         await outputStream.WriteAsync(bytes, context.RequestAborted).ConfigureAwait(false);
+    }
+
+    private static void RestoreHeader(IHeaderDictionary headers, string name, StringValues value)
+    {
+        if (!StringValues.IsNullOrEmpty(value))
+        {
+            headers[name] = value;
+        }
+    }
+
+    private static string ComputeETag(byte[] content)
+    {
+        var hash = SHA256.HashData(content);
+        return string.Concat("\"", Convert.ToHexStringLower(hash, 0, 8), "\"");
+    }
+
+    private static bool MatchesIfNoneMatch(StringValues ifNoneMatch, string etag)
+    {
+        if (StringValues.IsNullOrEmpty(ifNoneMatch)
+            || !EntityTagHeaderValue.TryParseList(ifNoneMatch, out var candidates))
+        {
+            return false;
+        }
+
+        var current = new EntityTagHeaderValue(etag);
+        foreach (var candidate in candidates)
+        {
+            // If-None-Match always uses the weak comparison, so a W/ prefix added by a proxy in
+            // between still counts as a match.
+            if (candidate.Equals(EntityTagHeaderValue.Any) || candidate.Compare(current, useStrongComparison: false))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string? SelectEncoding(StringValues acceptEncoding)
+    {
+        if (StringValues.IsNullOrEmpty(acceptEncoding)
+            || !StringWithQualityHeaderValue.TryParseList(acceptEncoding, out var values))
+        {
+            return null;
+        }
+
+        var brotli = false;
+        var gzip = false;
+        foreach (var value in values)
+        {
+            // A quality of 0 means "not acceptable", so it must not count as support.
+            if (value.Quality is <= 0)
+            {
+                continue;
+            }
+
+            if (value.Value.Equals("br", StringComparison.OrdinalIgnoreCase))
+            {
+                brotli = true;
+            }
+            else if (value.Value.Equals("gzip", StringComparison.OrdinalIgnoreCase))
+            {
+                gzip = true;
+            }
+        }
+
+        if (brotli)
+        {
+            return "br";
+        }
+
+        return gzip ? "gzip" : null;
+    }
+
+    private static byte[] Compress(byte[] content, string encoding)
+    {
+        using var output = new MemoryStream();
+        using (Stream compressor = encoding == "br"
+            ? new BrotliStream(output, CompressionLevel.Fastest, leaveOpen: true)
+            : new GZipStream(output, CompressionLevel.Fastest, leaveOpen: true))
+        {
+            compressor.Write(content);
+        }
+
+        return output.ToArray();
     }
 
     private static async Task WriteBufferAsync(HttpContext context, MemoryStream buffer, Stream outputStream)
