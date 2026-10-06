@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/WimWamWom/jellyfin-plugin-custom-logo/main/static/logo.png",
     "versions": [
       {
+        "version": "2.0.0.3",
+        "changelog": "**Fixed**\n\n- The web client's start page is compressed again and can be answered from the browser's cache.\n  To add the branding, the plugin asks Jellyfin for the page uncompressed and freshly loaded. It\n  never undid that afterwards, so every visit downloaded the full, uncompressed page. That also\n  switched these features off for other plugins that change the same page, such as Media Bar and\n  Custom Tabs through File Transformation. The branded page is now compressed (Brotli or gzip),\n  a browser that already has it gets a short \"not modified\" answer, and plugins that handle the\n  page alongside this one see the browser's request unchanged again.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/WimWamWom/jellyfin-plugin-custom-logo/releases/download/v2.0.0.3/custom-logo_2.0.0.3.zip",
+        "checksum": "9f710f13c30fea21e39fba2b1939e2c1",
+        "timestamp": "2026-10-06T07:15:56Z"
+      },
+      {
         "version": "2.0.0.2",
         "changelog": "**Fixed**\n\n- **Header logo height** now works in the default (\"Modern\") layout. It only ever sized the classic\n  header, so in the layout most people actually see, the field appeared to do nothing at all.\n- A logo that is wider than it is tall is no longer squeezed into a square there. The web client caps\n  its header icon at 1.25em in both directions, which suits Jellyfin's own square icon and left every\n  wider logo at a fraction of its proper height. That cap on the width is lifted, so the logo keeps\n  its shape at whatever height it is given, exactly as the classic header has always drawn it.\n  Both reported by @ToTheXtreme64 in\n  [#1](https://github.com/WimWamWom/jellyfin-plugin-custom-logo/issues/1).",
         "targetAbi": "12.0.0.0",
