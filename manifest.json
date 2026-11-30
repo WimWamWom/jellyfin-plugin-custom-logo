@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/WimWamWom/jellyfin-plugin-custom-logo/main/static/logo.png",
     "versions": [
       {
+        "version": "2.0.0.4",
+        "changelog": "**Fixed**\n\n- **Admin drawer logo** works again. Since Jellyfin 12 the logo at the top of the dashboard's side\n  drawer, and of the main menu in the default (\"Modern\") layout, is a different element, so the\n  option had no visible effect there. It now replaces that logo too. Older layouts keep working as\n  before.\n\n**Added**\n\n- **Drawer logo height**, an optional size for that logo, on its own so it can differ from the\n  header logo. Leave it empty to keep Jellyfin's own height.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/WimWamWom/jellyfin-plugin-custom-logo/releases/download/v2.0.0.4/custom-logo_2.0.0.4.zip",
+        "checksum": "00655b62cbce184dd0e92bdf2ea5c3c6",
+        "timestamp": "2026-11-30T09:40:34Z"
+      },
+      {
         "version": "2.0.0.3",
         "changelog": "**Fixed**\n\n- The web client's start page is compressed again and can be answered from the browser's cache.\n  To add the branding, the plugin asks Jellyfin for the page uncompressed and freshly loaded. It\n  never undid that afterwards, so every visit downloaded the full, uncompressed page. That also\n  switched these features off for other plugins that change the same page, such as Media Bar and\n  Custom Tabs through File Transformation. The branded page is now compressed (Brotli or gzip),\n  a browser that already has it gets a short \"not modified\" answer, and plugins that handle the\n  page alongside this one see the browser's request unchanged again.",
         "targetAbi": "12.0.0.0",
