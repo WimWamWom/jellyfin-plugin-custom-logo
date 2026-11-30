@@ -40,6 +40,14 @@ internal static class CustomCssBuilder
     private const string ModernHeaderIconSelector = ".MuiButton-startIcon img";
 
     /// <summary>
+    /// Selector for the server logo in jellyfin-web's React/MUI drawer header, shown at the top of the
+    /// dashboard side drawer and of the default layout's main menu. Like <see cref="ModernHeaderIconSelector"/>
+    /// it carries no Jellyfin-specific class, so it targets MUI's stable global class name: the logo is
+    /// the only &lt;img&gt; passed as a list item icon anywhere in the web client.
+    /// </summary>
+    private const string DrawerHeaderIconSelector = ".MuiListItemIcon-root>img";
+
+    /// <summary>
     /// Selector for the button element itself, used to hide its own text before <c>::after</c> can
     /// supply a replacement. See <see cref="ModernHeaderIconSelector"/>.
     /// </summary>
@@ -114,6 +122,7 @@ internal static class CustomCssBuilder
         // An empty appearance field means "leave it to Jellyfin": the declaration is skipped
         // entirely, so the web client's own value applies instead of a value of the plugin's choosing.
         var logoSize = OptionalCssLength(config.HeaderLogoSize);
+        var drawerSize = drawer ? OptionalCssLength(config.DrawerLogoSize) : null;
         var textSize = OptionalCssLength(config.HeaderTextFontSize);
         var textColor = OptionalCssValue(config.HeaderTextColor);
         var textWeight = OptionalCssValue(config.HeaderTextFontWeight);
@@ -142,6 +151,13 @@ internal static class CustomCssBuilder
         {
             sb.Append("--customlogo-size:").Append(logoSize).Append(';')
               .Append("--customlogo-modern-size:").Append(ToRootRelativeLength(logoSize)).Append(';');
+        }
+
+        if (drawerSize is not null)
+        {
+            // Root relative for the same reason as the modern header: the number should mean the
+            // same size wherever it is applied, whatever font size the drawer happens to inherit.
+            sb.Append("--customlogo-drawer-size:").Append(ToRootRelativeLength(drawerSize)).Append(';');
         }
 
         sb.Append('}');
@@ -323,7 +339,19 @@ internal static class CustomCssBuilder
 
         if (drawer)
         {
-            sb.Append(".adminDrawerLogo img{content:var(--customlogo-image);}");
+            // .adminDrawerLogo is the legacy dashboard drawer. Current jellyfin-web renders the drawer
+            // header (dashboard side drawer and the default layout's main menu) through a React/MUI list
+            // item instead, whose icon slot holds the server logo as a plain <img>. Every other list item
+            // icon in the web client is an SVG component, so the logo is the only <img> it can match.
+            sb.Append(".adminDrawerLogo img,").Append(DrawerHeaderIconSelector)
+              .Append("{content:var(--customlogo-image);}");
+
+            // The drawer header sets its logo to height:2.5rem through an emotion class and leaves the
+            // width to follow the image. Only the height is replaced, so the logo keeps its shape.
+            if (drawerSize is not null)
+            {
+                sb.Append(DrawerHeaderIconSelector).Append("{height:var(--customlogo-drawer-size)!important;}");
+            }
         }
 
         return sb.ToString();

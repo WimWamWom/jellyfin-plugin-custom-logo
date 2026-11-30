@@ -58,7 +58,7 @@
                             <span>Admin drawer logo</span>
                         </label>
                         <div class="fieldDescription checkboxFieldDescription">
-                            The logo in the dashboard side drawer.
+                            The logo at the top of the dashboard side drawer and the main menu.
                         </div>
                     </div>
 
@@ -170,6 +170,16 @@
                         <input id="HeaderLogoSize" name="HeaderLogoSize" type="text" is="emby-input" />
                         <div class="fieldDescription">
                             A CSS length, for example <code>2em</code>. A plain number is treated as
+                            <code>em</code>. If left empty, the default Jellyfin height is used.
+                        </div>
+                    </div>
+
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="DrawerLogoSize">Drawer logo height</label>
+                        <input id="DrawerLogoSize" name="DrawerLogoSize" type="text" is="emby-input" />
+                        <div class="fieldDescription">
+                            The logo at the top of the dashboard side drawer and the main menu. A CSS
+                            length, for example <code>2.75em</code>. A plain number is treated as
                             <code>em</code>. If left empty, the default Jellyfin height is used.
                         </div>
                     </div>
@@ -342,6 +352,7 @@
                 el('HideHeaderTextOnMobile').checked = config.HideHeaderTextOnMobile;
 
                 el('HeaderLogoSize').value = config.HeaderLogoSize || '';
+                el('DrawerLogoSize').value = config.DrawerLogoSize || '';
                 el('HeaderTextColor').value = config.HeaderTextColor || '';
                 el('HeaderTextFontSize').value = config.HeaderTextFontSize || '';
                 el('HeaderTextFontWeight').value = config.HeaderTextFontWeight || '';
@@ -459,6 +470,7 @@
                     config.ShowHeaderText = null;
 
                     config.HeaderLogoSize = el('HeaderLogoSize').value;
+                    config.DrawerLogoSize = el('DrawerLogoSize').value;
                     config.HeaderTextColor = el('HeaderTextColor').value;
                     config.HeaderTextFontSize = el('HeaderTextFontSize').value;
                     config.HeaderTextFontWeight = el('HeaderTextFontWeight').value;

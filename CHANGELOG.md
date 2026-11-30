@@ -7,6 +7,20 @@ Changes to the plugin, as users experience them. Heading format: `## 1.0.0.3`, m
 > details (workflows, packaging, docs) belong in the commit history, not here: these sections are
 > shown to users inside Jellyfin.
 
+## 2.0.0.4
+
+**Fixed**
+
+- **Admin drawer logo** works again. Since Jellyfin 12 the logo at the top of the dashboard's side
+  drawer, and of the main menu in the default ("Modern") layout, is a different element, so the
+  option had no visible effect there. It now replaces that logo too. Older layouts keep working as
+  before.
+
+**Added**
+
+- **Drawer logo height**, an optional size for that logo, on its own so it can differ from the
+  header logo. Leave it empty to keep Jellyfin's own height.
+
 ## 2.0.0.3
 
 **Fixed**

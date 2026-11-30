@@ -101,6 +101,7 @@ public class PluginConfiguration : BasePluginConfiguration
         ShowHeaderText = null;
         HideHeaderTextOnMobile = true;
         HeaderLogoSize = string.Empty;
+        DrawerLogoSize = string.Empty;
         HeaderTextColor = string.Empty;
         HeaderTextFontSize = string.Empty;
         HeaderTextFontWeight = string.Empty;
@@ -229,6 +230,12 @@ public class PluginConfiguration : BasePluginConfiguration
     /// Gets or sets the header logo height as a CSS length, for example <c>2.2em</c>.
     /// </summary>
     public string HeaderLogoSize { get; set; }
+
+    /// <summary>
+    /// Gets or sets the drawer logo height as a CSS length, for example <c>2.75em</c>. Independent of
+    /// <see cref="HeaderLogoSize"/>, since the drawer shows its logo at a size of its own.
+    /// </summary>
+    public string DrawerLogoSize { get; set; }
 
     /// <summary>
     /// Gets or sets the header text colour as a CSS colour, for example <c>#fff</c>.

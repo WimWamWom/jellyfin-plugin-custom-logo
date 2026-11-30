@@ -17,7 +17,7 @@ the admin dashboard.
 | Splash / loading logo | `.splashLogo`: the large logo shown while the web client boots |
 | Header logo | `.pageTitleWithDefaultLogo` (TV and legacy desktop/mobile layouts) and the toolbar logo in the default layout |
 | Header text | Drawn next to the header logo, optionally hidden on narrow screens |
-| Admin drawer logo | `.adminDrawerLogo img` |
+| Admin drawer logo | `.adminDrawerLogo img` (legacy) and the logo at the top of the dashboard side drawer and the default layout's main menu |
 | Favicon | Favicon, `apple-touch-icon` and tile icon |
 
 Each target can be switched on individually, or you can flip the whole plugin between **all logos**,

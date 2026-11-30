@@ -74,7 +74,7 @@ Open **Custom Logo** in the dashboard's left-hand navigation, or go through
 | Individual logos | Splash, header, drawer and favicon toggles. Only consulted in `Only the logos I select` mode. |
 | Logo source | An external URL, or a file uploaded here (max 2 MB). |
 | Header text | `Default text`, `My custom text`, or `No text`, plus the text itself. `Default text` leaves whatever Jellyfin draws next to the logo; `No text` takes it away and gives the logo the whole header button. The text field is only read by `My custom text`, and an empty one behaves as `Default text`. |
-| Appearance | Logo height, text height, text colour, text weight: all plain CSS values. Logo and text height are independent; the text's width always follows its content. The three text fields only style your own header text. |
+| Appearance | Header logo height, drawer logo height, text height, text colour, text weight: all plain CSS values. The two logo heights and the text height are independent of each other; the text's width always follows its content. The three text fields only style your own header text. |
 | Favicon | Uses the main logo unless you tick "use a different image". |
 
 **Every field falls back to Jellyfin's own value when left empty.** The plugin then omits that
@@ -120,6 +120,14 @@ instead.
   important `max-height`, which is what it takes to outrank an inline style. The height is restated
   root-relative for that header, because `em` there resolves against the `22px` MUI gives the icon
   rather than against the header, and the same number would otherwise mean two different sizes.
+- **Drawer logo.** In jellyfin-web 12 the logo at the top of the dashboard side drawer is drawn by
+  `DrawerHeaderLink`, a React/MUI list item whose icon is a plain `<img>` (height `2.5rem`, width
+  following the image). The same component heads the main menu of the default ("Modern") layout, so
+  the drawer toggle covers both. There is no Jellyfin-specific class on it, so the plugin targets
+  MUI's stable global class name, `.MuiListItemIcon-root>img`. That is collision-free: every other list
+  item icon in the web client is an SVG component. The legacy `.adminDrawerLogo img` rule is kept for
+  older layouts. **Drawer logo height** only replaces the height, restated root-relative like the
+  modern header's, so the width keeps following the logo's shape.
 - **Header text on mobile.** Below `50em` the text is hidden by default and the header collapses to
   just the logo, matching Jellyfin's own narrow layout. This covers the default text as well as your
   own, so with a logo configured the server name goes too. `No text` ignores the toggle, having
@@ -146,6 +154,7 @@ The plugin exposes its values as custom properties, which is usually the tidiest
 ```css
 :root {
     --customlogo-size: 2em;          /* header logo height */
+    --customlogo-drawer-size: 2.75rem; /* drawer logo height */
     --customlogo-text-size: 1.8em;   /* header text height */
     --customlogo-text-offset: 8em;   /* gap before the header text, widen for banner logos */
     --customlogo-header-text: "My Server";
@@ -270,7 +279,8 @@ span (`ISessionManager` and `ILibraryManager` overloads), none of which this plu
 | `/web` served by `UseStaticFiles` over a `PhysicalFileProvider` | Unchanged, including the `index.html` no-cache handling |
 | `index.html` carrying `.splashLogo` and the icon links | Unchanged |
 | `libraryMenu.js` applying both header logo classes | Unchanged, so the two-class selector still wins |
-| `.splashLogo`, `.pageTitleWithLogo`, `.adminDrawerLogo` | Unchanged CSS, see caveats below |
+| `.splashLogo`, `.pageTitleWithLogo` | Unchanged CSS, see caveats below |
+| `.adminDrawerLogo` | Still styled in `dashboard.scss`, but no longer rendered. The drawer logo is now an `<img>` in `DrawerHeaderLink`, see [Notes on specific targets](#notes-on-specific-targets) |
 | `PluginPageInfo.EnableInMainMenu` | Unchanged |
 | `Policies.RequiresElevation` | Unchanged |
 | Preview image `?api_key=` query parameter | **Rejected.** A new `EnableLegacyAuthorization` server setting defaults to off and a startup migration forces it off on upgrade; only `?ApiKey=` (and the `Authorization` header) is accepted unconditionally. Fixed by switching the config page's preview request to `ApiKey`. |

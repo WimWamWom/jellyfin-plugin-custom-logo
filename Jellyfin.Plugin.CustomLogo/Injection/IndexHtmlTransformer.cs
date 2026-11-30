@@ -166,6 +166,7 @@ internal sealed partial class IndexHtmlTransformer
           .Append(config.HeaderText).Append('|')
           .Append(config.HeaderTextMode.ToString()).Append(config.HideHeaderTextOnMobile).Append('|')
           .Append(config.HeaderLogoSize).Append('|')
+          .Append(config.DrawerLogoSize).Append('|')
           .Append(config.HeaderTextColor).Append('|')
           .Append(config.HeaderTextFontSize).Append('|')
           .Append(config.HeaderTextFontWeight).Append('|')
